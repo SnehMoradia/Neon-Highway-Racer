@@ -1,0 +1,6 @@
+{
+  "name": "Turbo Rush — Crazy Car Racing",
+  "description": "Fast-paced 2D endless arcade highway racing game with unlockable cars, nitro boost, power-ups, multiple road environments, and synthesized sound effects.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

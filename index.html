@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Turbo Rush — Crazy Car Racing</title>
+    <meta
+      name="description"
+      content="Fast-paced 2D endless arcade highway racing game with unlockable cars, nitro boost, power-ups, multiple road environments, and synthesized sound effects."
+    />
+    <meta property="og:title" content="Turbo Rush — Crazy Car Racing" />
+    <meta
+      property="og:description"
+      content="Fast-paced 2D endless arcade highway racing game with unlockable cars, nitro boost, power-ups, multiple road environments, and synthesized sound effects."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body data-state="title">
+    <main class="game-shell" aria-label="Turbo Rush Racing Game">
+      <!-- Live Full-Viewport Arcade Highway Canvas -->
+      <canvas
+        id="game-canvas"
+        data-testid="game-canvas"
+        aria-label="Highway racing playfield"
+      ></canvas>
+
+      <!-- Active Gameplay HUD (Pointer Pass-Through) -->
+      <div id="hud" class="hud" aria-live="polite">
+        <div class="hud-top">
+          <!-- Top-Left: Neon Arcade Score, Best, Coins & Environment -->
+          <section class="hud-score-cluster" aria-label="Score and coins">
+            <div class="score-primary">
+              <span class="hud-kicker">Score</span>
+              <span id="hud-score" class="hud-hero-num" data-testid="hud-score">0</span>
+            </div>
+            <div class="hud-sub-metrics">
+              <div class="hud-metric">
+                <span class="hud-kicker">Best</span>
+                <span id="hud-best" class="hud-num">0</span>
+              </div>
+              <span class="hud-sep" aria-hidden="true">/</span>
+              <div class="hud-metric hud-metric-coins">
+                <svg class="hud-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" fill="#181208" />
+                  <circle cx="12" cy="12" r="8.2" fill="#f5b82e" />
+                  <circle cx="12" cy="12" r="5.6" fill="#ffd966" stroke="#b37400" stroke-width="1.2" />
+                  <path d="M12 8.2v7.6M10 10.2h4" stroke="#995f00" stroke-width="1.6" stroke-linecap="round" />
+                </svg>
+                <span id="hud-coins" class="hud-num hud-coins-val" data-testid="hud-coins">0</span>
+              </div>
+            </div>
+            <div class="hud-meta-line">
+              <span id="hud-env">Sunset Coast</span>
+              <span aria-hidden="true">·</span>
+              <span id="hud-difficulty">Tier 1</span>
+              <span id="hud-combo-wrap" class="hud-combo" hidden>
+                <span aria-hidden="true">·</span>
+                <span id="hud-combo">Near Miss x2</span>
+              </span>
+            </div>
+          </section>
+
+          <!-- Top-Right: Speedometer & Square Utility Icon Controls -->
+          <section class="hud-right-cluster" aria-label="Speed and controls">
+            <div class="speed-readout">
+              <span id="hud-speed" class="hud-speed-num" data-testid="hud-speed">120</span>
+              <span class="hud-kicker">km/h</span>
+            </div>
+            <div class="hud-actions">
+              <button
+                id="btn-mute"
+                type="button"
+                class="icon-btn"
+                tabindex="-1"
+                aria-label="Toggle sound mute"
+                aria-pressed="false"
+                title="Mute [M]"
+              >
+                <svg id="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 9.5h4.2L13.5 5v14l-5.3-4.5H4z" fill="currentColor" />
+                  <path
+                    d="M16.8 8.6a5.2 5.2 0 0 1 0 6.8M19.5 6a8.8 8.8 0 0 1 0 12"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+                <svg id="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true" hidden>
+                  <path d="M4 9.5h4.2L13.5 5v14l-5.3-4.5H4z" fill="currentColor" />
+                  <path
+                    d="M16.5 9.2 21 13.8M21 9.2l-4.5 4.6"
+                    fill="none"
+                    stroke="#ff5c5c"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </button>
+              <button
+                id="btn-pause"
+                type="button"
+                class="icon-btn"
+                tabindex="-1"
+                aria-label="Pause game"
+                title="Pause [P]"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="6" y="5" width="4.5" height="14" rx="1.2" fill="currentColor" />
+                  <rect x="13.5" y="5" width="4.5" height="14" rx="1.2" fill="currentColor" />
+                </svg>
+              </button>
+              <button
+                id="btn-quick-restart"
+                type="button"
+                class="icon-btn"
+                tabindex="-1"
+                aria-label="Restart race"
+                title="Restart [R]"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                  />
+                  <path d="M18.5 3.8v4.8h-4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <!-- Dynamic Environment Transition / Event Banner -->
+        <div id="hud-banner" class="hud-banner" aria-live="polite" hidden></div>
+
+        <!-- Bottom-Left: Nitro Gauge & Active Power-Ups -->
+        <div class="hud-bottom">
+          <section class="nitro-panel" aria-label="Nitro boost meter">
+            <div class="nitro-header">
+              <span class="hud-kicker">Nitro</span>
+              <span id="hud-nitro-status" class="nitro-key">Space</span>
+            </div>
+            <div class="nitro-track" role="progressbar" aria-label="Nitro charge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="nitro-progressbar">
+              <div id="nitro-trail" class="nitro-trail"></div>
+              <div id="nitro-fill" class="nitro-fill"></div>
+            </div>
+          </section>
+
+          <section id="powerup-strip" class="powerup-strip" aria-label="Active power-ups">
+            <div id="pu-shield" class="pu-slot" hidden>
+              <svg class="pu-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2.5 20 5.8v5.9c0 4.9-3.4 8.6-8 9.8-4.6-1.2-8-4.9-8-9.8V5.8z" fill="#09212e" stroke="#38e8ff" stroke-width="1.8" />
+                <path d="M12 5.3 17 7.4v4.1c0 3.3-2.1 5.9-5 6.9-2.9-1-5-3.6-5-6.9V7.4z" fill="#38e8ff" fill-opacity="0.32" />
+              </svg>
+              <span class="pu-label">Shield</span>
+              <span id="pu-shield-time" class="pu-time">Active</span>
+            </div>
+
+            <div id="pu-magnet" class="pu-slot" hidden>
+              <svg class="pu-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6.5 4.5v7.5a5.5 5.5 0 0 0 11 0V4.5h-3.6v7.5a1.9 1.9 0 0 1-3.8 0V4.5z" fill="#ff4fa8" stroke="#1e0b19" stroke-width="1.5" />
+                <rect x="6.5" y="4.5" width="3.6" height="3" fill="#f8fafc" />
+                <rect x="13.9" y="4.5" width="3.6" height="3" fill="#f8fafc" />
+              </svg>
+              <span class="pu-label">Magnet</span>
+              <span id="pu-magnet-time" class="pu-time">0.0s</span>
+            </div>
+
+            <div id="pu-double" class="pu-slot" hidden>
+              <svg class="pu-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4" fill="#2ee58d" stroke="#082418" stroke-width="1.6" />
+              </svg>
+              <span class="pu-label">2x Score</span>
+              <span id="pu-double-time" class="pu-time">0.0s</span>
+            </div>
+          </section>
+        </div>
+
+        <!-- Mobile-Friendly Touch Controls -->
+        <div id="touch-controls" class="touch-controls" aria-label="Touch driving controls">
+          <div class="touch-group touch-steer">
+            <button type="button" class="touch-btn" data-control="left" aria-label="Steer left">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15.5 5.5 8.5 12l7 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <button type="button" class="touch-btn" data-control="right" aria-label="Steer right">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8.5 5.5 15.5 12l-7 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+          <div class="touch-group touch-pedals">
+            <div class="touch-vertical">
+              <button type="button" class="touch-btn touch-btn-sm" data-control="up" aria-label="Accelerate forward">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5.5 15 12 8.5 18.5 15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <button type="button" class="touch-btn touch-btn-sm" data-control="down" aria-label="Brake backward">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5.5 9 12 15.5 18.5 9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
+            <button type="button" class="touch-btn touch-btn-nitro" data-control="nitro" aria-label="Activate nitro boost">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M13.5 2.5 5.5 13.5h5.8L10 21.5l8.5-11.2h-5.8z" fill="currentColor" />
+              </svg>
+              <span>NOS</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Welcome / Start Screen Overlay -->
+      <section
+        id="title-screen"
+        class="overlay-screen title-screen"
+        aria-label="Welcome screen"
+      >
+        <div class="title-panel">
+          <!-- Custom Inline SVG Arcade Title Lockup -->
+          <div class="title-emblem" aria-label="Turbo Rush">
+            <svg viewBox="0 0 420 124" class="title-svg" role="img" aria-label="Turbo Rush Crazy Car Racing">
+              <!-- Racing speed wing accent -->
+              <polygon points="14,22 118,22 106,36 2,36" fill="#ff3b4e" />
+              <polygon points="126,22 162,22 150,36 114,36" fill="#ffb82e" />
+              <polygon points="170,22 192,22 180,36 158,36" fill="#38e8ff" />
+              <!-- Checkered accent blocks -->
+              <rect x="334" y="22" width="12" height="7" fill="#f8fafc" transform="skewX(-18)" />
+              <rect x="358" y="22" width="12" height="7" fill="#f8fafc" transform="skewX(-18)" />
+              <rect x="382" y="22" width="12" height="7" fill="#f8fafc" transform="skewX(-18)" />
+              <rect x="346" y="29" width="12" height="7" fill="#f8fafc" transform="skewX(-18)" />
+              <rect x="370" y="29" width="12" height="7" fill="#f8fafc" transform="skewX(-18)" />
+              <rect x="394" y="29" width="12" height="7" fill="#f8fafc" transform="skewX(-18)" />
+
+              <!-- Main Title Typography with Crisp Racing Stroke -->
+              <text
+                x="14"
+                y="96"
+                font-family="'Barlow Condensed', 'Impact', 'Arial Narrow', sans-serif"
+                font-size="74"
+                font-weight="800"
+                font-style="italic"
+                letter-spacing="2"
+                fill="#ffffff"
+                stroke="#070b14"
+                stroke-width="8"
+                paint-order="stroke fill"
+              >
+                TURBO
+              </text>
+              <text
+                x="224"
+                y="96"
+                font-family="'Barlow Condensed', 'Impact', 'Arial Narrow', sans-serif"
+                font-size="74"
+                font-weight="800"
+                font-style="italic"
+                letter-spacing="2"
+                fill="#ffb82e"
+                stroke="#070b14"
+                stroke-width="8"
+                paint-order="stroke fill"
+              >
+                RUSH
+              </text>
+              <line x1="14" y1="112" x2="396" y2="112" stroke="#38e8ff" stroke-width="3" />
+            </svg>
+            <h1 class="sr-only">Turbo Rush Crazy Car Racing</h1>
+          </div>
+
+          <!-- Clean Unboxed Record & Bank Line -->
+          <div class="title-stats" aria-label="Player records">
+            <span>Best Score <strong id="title-best" class="tabular">0</strong></span>
+            <span class="meta-dot" aria-hidden="true">·</span>
+            <span>Coins <strong id="title-coins" class="tabular accent-gold">0</strong></span>
+            <span class="meta-dot" aria-hidden="true">·</span>
+            <span>Car <strong id="title-car-name">Redline GT</strong></span>
+          </div>
+
+          <!-- Road Environment Selector -->
+          <div class="env-selector-block">
+            <span class="selector-label">Road Environment</span>
+            <div class="env-segmented" role="group" aria-label="Select starting road environment">
+              <button type="button" class="env-btn is-active" data-env="coast">Sunset Coast</button>
+              <button type="button" class="env-btn" data-env="metro">Neon Metro</button>
+              <button type="button" class="env-btn" data-env="canyon">Alpine Pass</button>
+              <button type="button" class="env-btn" data-env="desert">Desert Strip</button>
+            </div>
+          </div>
+
+          <!-- Primary & Secondary Menu Actions -->
+          <div class="title-actions">
+            <button
+              id="btn-play"
+              type="button"
+              class="btn-primary"
+              data-start="true"
+            >
+              Play Game
+            </button>
+            <button
+              id="btn-garage"
+              type="button"
+              class="btn-secondary"
+            >
+              Garage <span id="title-garage-count" class="btn-subcount">1/5</span>
+            </button>
+          </div>
+        </div>
+
+        <p class="control-hint">
+          Arrow Keys / WASD Steer · Space Nitro · P Pause · M Mute
+        </p>
+      </section>
+
+      <!-- Garage / Unlockable Cars Modal -->
+      <section
+        id="garage-modal"
+        class="overlay-screen modal-backdrop"
+        aria-label="Car garage"
+        hidden
+      >
+        <div class="modal-card garage-card" role="dialog" aria-modal="true" aria-labelledby="garage-heading">
+          <div class="modal-header">
+            <div>
+              <h2 id="garage-heading" class="modal-title">Car Garage</h2>
+              <p class="modal-subtitle">
+                Bank: <strong id="garage-coins" class="tabular accent-gold">0</strong> coins · Unlock cars with collected coins
+              </p>
+            </div>
+            <button id="btn-close-garage" type="button" class="btn-ghost" aria-label="Close garage">
+              Close
+            </button>
+          </div>
+          <div id="garage-grid" class="garage-grid"></div>
+        </div>
+      </section>
+
+      <!-- Pause Screen Modal -->
+      <section
+        id="pause-screen"
+        class="overlay-screen modal-backdrop"
+        aria-label="Game paused"
+        hidden
+      >
+        <div class="modal-card status-card" role="dialog" aria-modal="true" aria-labelledby="pause-heading">
+          <h2 id="pause-heading" class="modal-title">Race Paused</h2>
+          <div class="stat-grid">
+            <div class="stat-tile">
+              <span class="stat-label">Score</span>
+              <span id="pause-score" class="stat-value tabular">0</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">Best</span>
+              <span id="pause-best" class="stat-value tabular">0</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">Run Coins</span>
+              <span id="pause-coins" class="stat-value tabular accent-gold">0</span>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-resume" type="button" class="btn-primary">Resume</button>
+            <button id="btn-pause-restart" type="button" class="btn-secondary">Restart</button>
+            <button id="btn-pause-menu" type="button" class="btn-ghost">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Screen Modal -->
+      <section
+        id="gameover-screen"
+        class="overlay-screen modal-backdrop"
+        aria-label="Game over"
+        hidden
+      >
+        <div class="modal-card status-card" role="dialog" aria-modal="true" aria-labelledby="gameover-heading">
+          <div class="gameover-header">
+            <h2 id="gameover-heading" class="modal-title">Game Over</h2>
+            <p id="gameover-record" class="record-callout" hidden>New High Score</p>
+          </div>
+          <div class="stat-grid stat-grid-4">
+            <div class="stat-tile">
+              <span class="stat-label">Final Score</span>
+              <span id="over-score" class="stat-value tabular accent-cyan" data-testid="over-score">0</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">Best Score</span>
+              <span id="over-best" class="stat-value tabular" data-testid="over-best">0</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">Coins Earned</span>
+              <span id="over-coins" class="stat-value tabular accent-gold">0</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">Top Speed</span>
+              <span id="over-speed" class="stat-value tabular">0 km/h</span>
+            </div>
+          </div>
+          <p id="over-summary" class="over-summary">Distance 0m · Near Misses 0</p>
+          <div class="modal-actions">
+            <button id="btn-play-again" type="button" class="btn-primary" data-start="true">
+              Play Again
+            </button>
+            <button id="btn-over-garage" type="button" class="btn-secondary">
+              Garage
+            </button>
+            <button id="btn-over-menu" type="button" class="btn-ghost">
+              Main Menu
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script defer src="./game.js"></script>
+  </body>
+</html>
